@@ -65,7 +65,7 @@ order rather than the declared `PropertySource` hierarchy.
 
 ## Build and dependency model
 
-Contrary to `AGENTS.md`, this checkout has `go.mod` and `go.sum`, declares Go 1.25.6,
+This checkout has `go.mod` and `go.sum`, declares Go 1.27.4,
 and has multiple commits. It depends on Cascadia, douceur, schuko, tree, and
 `golang.org/x/net`, plus indirect dependencies. The old claim that Cascadia is the
 only nonstandard dependency is stale.

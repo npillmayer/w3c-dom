@@ -27,7 +27,7 @@ including page-side distinctions; narrower page profiles belong to consumers.
 - `go test ./...` — build and run all tests in the repository.
 - `go test ./style/...` — run styling-specific tests only (if added).
 - `go vet ./...` — static analysis; useful before PRs.
-The module declares Go 1.25.6 and local replacements for sibling tree and schuko.
+The module declares Go 1.27.4 and local replacements for sibling tree and schuko.
 
 ## Coding Style & Naming Conventions
 - Use standard Go formatting (`gofmt`); tabs for indentation.

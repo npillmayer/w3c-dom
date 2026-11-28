@@ -1,6 +1,6 @@
 module github.com/npillmayer/w3c-dom
 
-go 1.25.6
+go 1.27.4
 
 require (
 	github.com/andybalholm/cascadia v1.3.3
