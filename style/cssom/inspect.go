@@ -7,6 +7,7 @@ import (
 
 	"github.com/andybalholm/cascadia"
 	"github.com/gorilla/css/scanner"
+	"github.com/npillmayer/w3c-dom/internal/csssyntax"
 	"github.com/npillmayer/w3c-dom/style"
 )
 
@@ -25,8 +26,8 @@ func (d Diagnostic) Error() string { return d.Message }
 func (d Diagnostic) Unwrap() error { return d.Err }
 
 // SourceDeclaration retains every declaration, including duplicates and invalid
-// declarations, before cascade reduction. Valid denotes syntax and currently
-// implemented box/display value checks, not support for every property's grammar.
+// declarations, before cascade reduction. Valid denotes syntax and supported
+// property value checks, not support for every property's grammar.
 type SourceDeclaration struct {
 	Index            int
 	Line, Column     int
@@ -153,9 +154,20 @@ func orderDiagnostics(ds []Diagnostic) {
 
 func cssTokens(text string) ([]*scanner.Token, []Diagnostic) {
 	var tokens []*scanner.Token
-	lexer := scanner.New(text)
+	lexer := csssyntax.NewScanner(text)
+	columnOffset := 0
+	// An initial input BOM is a signature. U+FEFF elsewhere (including at the
+	// start of a property value) is an identifier character, not trivia.
+	if strings.HasPrefix(text, "\uFEFF") {
+		tokens = append(tokens, &scanner.Token{Type: scanner.TokenBOM, Value: "\uFEFF", Line: 1, Column: 1})
+		lexer = csssyntax.NewScanner(strings.TrimPrefix(text, "\uFEFF"))
+		columnOffset = 1
+	}
 	for {
 		t := lexer.Next()
+		if t.Line == 1 {
+			t.Column += columnOffset
+		}
 		if t.Type == scanner.TokenEOF {
 			return tokens, nil
 		}
@@ -220,7 +232,7 @@ func inspectDeclarations(tokens []*scanner.Token, rule int) ([]SourceDeclaration
 				}
 			}
 			last := len(significant) - 1
-			if last >= 3 && significant[last].Type == scanner.TokenIdent && strings.EqualFold(significant[last].Value, "important") && char(significant[last-1], "!") {
+			if last >= 3 && significant[last].Type == scanner.TokenIdent && csssyntax.Lower(csssyntax.DecodeIdent(significant[last].Value)) == "important" && char(significant[last-1], "!") {
 				d.Important = true
 				for i, t := range part {
 					if t == significant[last-1] {
@@ -229,7 +241,15 @@ func inspectDeclarations(tokens []*scanner.Token, rule int) ([]SourceDeclaration
 					}
 				}
 			}
-			d.Value = style.Property(strings.TrimSpace(valueText(part[valueStart:valueEnd])))
+			// Trim trivia tokens, never characters belonging to an identifier
+			// (escaped whitespace and non-ASCII whitespace are significant).
+			for valueStart < valueEnd && trivia(part[valueStart]) {
+				valueStart++
+			}
+			for valueEnd > valueStart && trivia(part[valueEnd-1]) {
+				valueEnd--
+			}
+			d.Value = style.Property(valueText(part[valueStart:valueEnd]))
 			d.Valid = d.Value != ""
 		}
 		if !d.Valid {

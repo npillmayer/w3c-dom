@@ -173,9 +173,15 @@ func shortText(h *html.Node) string {
 	return s
 }
 
-// Recognize escaped/commented display keywords even in directly supplied property
-// maps or UA overrides. This does not reinterpret other property grammars.
+// Recognize CSS-wide values for display and list-style using CSS identifier
+// rules, even in directly supplied maps or UA overrides. Other grammars retain
+// their existing keyword handling.
 func propertyKeyword(key string, value style.Property) string {
+	if key == "list-style-type" || key == "list-style-position" || key == "list-style-image" {
+		// Custom names containing non-CSS whitespace or non-ASCII letters
+		// must not turn into CSS-wide keywords during effective resolution.
+		return style.DeclarationKeyword(string(value))
+	}
 	if key == "display" {
 		if _, keyword, err := display.ParseDeclaration(string(value)); err == nil {
 			return keyword.String()

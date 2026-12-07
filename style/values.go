@@ -15,7 +15,7 @@ import (
 	"github.com/npillmayer/w3c-dom/style/display"
 )
 
-// ErrInvalidValue covers invalid or unsupported values in the checked box subset.
+// ErrInvalidValue covers invalid or unsupported values in checked CSS grammars.
 var ErrInvalidValue = errors.New("invalid or unsupported CSS value")
 
 type LengthKind uint8
@@ -227,6 +227,18 @@ func DeclarationKeyword(input string) string {
 // capability this engine lacks and checked accessors will report them explicitly.
 func NormalizeDeclaration(key string, value Property) (Property, error) {
 	key = CanonicalPropertyKey(csssyntax.Lower(key))
+	if key == "list-style" {
+		if _, err := expandListStyle(value); err != nil {
+			return NullStyle, err
+		}
+		if wide := DeclarationKeyword(string(value)); wide != "" {
+			return Property(wide), nil
+		}
+		return value, nil
+	}
+	if key == "list-style-type" || key == "list-style-position" || key == "list-style-image" {
+		return normalizeListStyleLonghand(key, value)
+	}
 	if paintShorthand(key) {
 		if _, err := expandPaintShorthand(key, value); err != nil {
 			return NullStyle, err

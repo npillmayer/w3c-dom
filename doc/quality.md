@@ -141,6 +141,29 @@ percentages remain outside the bounded Percent model.
   Border-radius remains token distribution without full value validation, and
   other unimplemented shorthand grammars remain permissive. See
   [the DOM-03 scope](architecture.md#border-and-solid-background-shorthands-dom-03).
+- **List-style support (2026-12-07):** a shared validator/expander now handles
+  named/custom counter styles, quoted marker strings, position keywords, and
+  `none`. It sets all three longhands, including omitted-component resets, and
+  validates direct longhands before duplicate reduction. Invalid declarations
+  cannot erase earlier valid values. Tests cover ambiguous keywords, escapes,
+  case preservation, CSS-wide values, inherited defaults, importance, source
+  order, and inspection diagnostics across inline, inspected, and legacy routes.
+  `url(...)`, `symbols(...)`, other image functions, and substitutions remain
+  unsupported and are now diagnosed instead of retained opaquely. Counter
+  generation and marker layout remain downstream work. See
+  [the list-style profile](architecture.md#list-style-shorthand).
+- **List-style review fixes (2026-12-07):** confirmed lexical failures rejected
+  quoted tabs/control characters, trimmed escaped whitespace in names, and
+  removed non-ASCII whitespace from names during inspection. These are fixed
+  with shared identifier/string scanning and token-based declaration trimming.
+  List-style default resolution now uses CSS keyword matching, preserving custom
+  names that Unicode trimming or case conversion previously treated as `inherit`
+  or `initial`. Native inspection decodes escaped `!important` before ranking.
+  Focused tests cover these inputs, following declarations, diagnostic locations,
+  and unaffected URL/numeric/comment token kinds. The legacy parser is retained;
+  values it rejects or alters before adapter entry cannot be repaired by the
+  adapter. Its limitations and hex-escape alternatives are documented in the
+  [profile](architecture.md#list-style-shorthand).
 - **Inline parsing (resolved 2026-11-11):** token-based splitting preserves quoted
   strings, escaped quotes, URLs, and nested delimiters. Duplicate keys select the
   last declaration at equal importance; important declarations beat normal ones.

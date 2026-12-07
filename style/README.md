@@ -107,6 +107,26 @@ and use `style.ErrInvalidValue` for invalid relative values/context/range.
 As with other effective getters, strict applications must inspect authored CSS
 before permissive cascade reduction discards invalid declarations.
 
+## List-style declarations
+
+`list-style` expands into its type, position, and image longhands during styling.
+The supported syntax includes predefined and custom counter-style names, quoted
+strings, `inside`/`outside`, and `none`. Omitted components reset to `disc`,
+`outside`, and `none`; all three longhands inherit. For example,
+`list-style: square inside` assigns that type and position and resets the image.
+
+Use `style.NormalizeDeclaration` to validate either the shorthand or its
+longhands, and `css.GetProperty` to read each resolved longhand. CSSOM inspection
+retains invalid declarations with diagnostics before permissive styling skips
+them. URL images, `symbols()`, other image functions, and substitutions are
+deferred. See [the full profile and examples](../doc/architecture.md#list-style-shorthand).
+
+Native inspection preserves quoted tabs, escaped whitespace, and non-ASCII
+whitespace in counter-style names, and recognizes escaped `!important`. The
+legacy douceur parser (also used for HTML style extraction) retains input
+limitations for these forms; the profile documents compatible hex escapes and
+when to use `cssom.InspectStylesheet`.
+
 ## Caveats
 
 Browsers are large and complex pieces of software, a fact that implies that

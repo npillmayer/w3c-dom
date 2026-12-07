@@ -277,6 +277,86 @@ sketch (`border: 0`, `background: #ffffff`) in isolated template documents.
 The reset sets follow [CSS Backgrounds and Borders Level 3](https://www.w3.org/TR/css-backgrounds-3/);
 CSS-wide and importance propagation follow [CSS Cascade's shorthand rules](https://www.w3.org/TR/css-cascade-5/#shorthand).
 
+## List-style shorthand
+
+`style.SplitCompoundProperty("list-style", value)` expands a supported declaration
+into `list-style-type`, `list-style-position`, and `list-style-image`.
+`NormalizeDeclaration` validates the shorthand and all three longhands before
+duplicate reduction, using the same grammar as expansion. Invalid or unsupported
+values return `style.ErrInvalidValue` with no partial expansion. Inspection keeps
+the authored declaration and its source location with a `css.invalid-value`
+diagnostic; styling skips it without displacing an earlier valid declaration.
+
+The supported profile (2026-12-07) is:
+
+| Component | Accepted concrete values | Initial value |
+| --- | --- | --- |
+| `list-style-type` | Predefined counter-style names, custom counter-style identifiers, quoted strings, `none` | `disc` |
+| `list-style-position` | `inside`, `outside` | `outside` |
+| `list-style-image` | `none` | `none` |
+
+Components may appear in any order. Every expansion sets **all three** longhands;
+omitted components reset to their initial values, even when an ancestor supplies
+different inherited values. For example, `list-style: inside` resets a previously
+specified type to `disc` and image to `none`. All expanded values retain the
+declaration's importance, specificity, and source order.
+
+`none` alone sets both type and image to `none`. With an explicit type, as in
+`none square`, it sets only the image. `none none` is valid, explicitly filling
+both slots; `none none square` is invalid. Position keywords take precedence over
+custom identifiers while the position slot is unfilled. Thus `inside outside`
+means position `inside` and counter-style name `outside`; `inside disc outside`
+is invalid because both position and type are already filled.
+
+Keywords and predefined counter-style names normalize to lowercase. Custom names
+retain case and escapes; quoted strings retain their delimiters and escaped
+contents, including empty strings. `default` and CSS-wide keywords cannot be
+custom counter-style names. A named style is a reference, without validation
+that a corresponding counter-style definition or renderer exists.
+
+The 2026-12-07 review fixes token handling for quoted tabs/control characters,
+escaped whitespace in names (including at the end), and non-ASCII whitespace
+that is part of an identifier. Native inspection trims only whitespace/comment
+tokens, so it preserves these names and continues parsing declarations after
+quoted tabs. Effective resolution recognizes CSS-wide keywords using CSS
+identifier rules; a name such as `inherit` followed by a nonbreaking space is
+not inheritance. An initial source BOM is a signature; U+FEFF within a property
+value remains an identifier character. Escaped `!important` identifiers retain their precedence
+in inline styles and native stylesheet inspection. Source locations remain
+available after these tokens. These lexical rules follow
+[CSS Syntax](https://www.w3.org/TR/css-syntax-3/#tokenization).
+
+All three longhands inherit. Standalone `inherit`, `initial`, and `unset` expand
+to all three and use the existing resolver; `unset` therefore inherits.
+`revert` and `revert-layer` retain the existing symbolic behavior: rollback is
+not evaluated. CSS-wide keywords cannot be mixed with concrete components.
+
+`url(...)`, other image functions, `symbols(...)`, and unresolved substitutions
+such as `var(...)` are deliberately unsupported in this profile, in both
+shorthand and corresponding longhands. These values were previously opaque;
+they are now diagnosed and excluded from applicable declarations. Marker
+generation, counter-style definitions, resource loading, and list layout remain
+outside this change. Additional syntax and APIs require a subsequent scope
+discussion when needed.
+
+The legacy douceur parser is retained by agreement. It can reject literal tabs
+and controls in strings, trim significant whitespace from names, and fail to
+recognize escaped `!important` **before** `douceuradapter.Wrap` receives a parsed
+sheet. The adapter cannot recover that missing source information. This also
+affects `ExtractStyleElementsWithError`, which still uses that parser. Use
+`cssom.InspectStylesheet` for native parsing of these forms, or use explicit hex
+escapes such as `'a\9 b'` and `custom\20` (without a trailing escape terminator)
+and plain `!important` with the legacy parser. Parser migration remains deferred.
+
+Regression tests cover expansion, lexical details, atomic rejection, source
+diagnostics, resets, inheritance, and precedence through inline, inspected, and
+legacy stylesheet routes; the newly corrected lexical forms are covered through
+native paths, and compatible hex-escaped spellings through all three routes.
+Grammar and ambiguity rules follow
+[CSS Lists](https://www.w3.org/TR/css-lists/#list-style-property),
+[CSS Counter Styles](https://www.w3.org/TR/css-counter-styles-3/#typedef-counter-style-name),
+and [custom-identifier matching](https://drafts.csswg.org/css-values-4/#custom-idents).
+
 ## CSS absolute units
 
 All module units now use CSS definitions: 96 pixels and 72 points per inch.
