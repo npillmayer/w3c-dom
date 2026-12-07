@@ -1,8 +1,10 @@
 package style
 
 import (
-	"golang.org/x/net/html"
 	"strings"
+
+	"github.com/npillmayer/w3c-dom/internal/csssyntax"
+	"golang.org/x/net/html"
 )
 
 // propertyMetadata is the single registry for the supported property subset.
@@ -103,7 +105,48 @@ func GetUserAgentDefaultProperty(node *html.Node, key string) Property {
 	if key == "display" {
 		return DisplayPropertyForHTMLNode(node)
 	}
+	if key == "list-style-type" {
+		if v := ListStyleTypeForHTMLNode(node); v != NullStyle {
+			return v
+		}
+	}
 	return InitialProperty(key)
+}
+
+// ListStyleTypeForHTMLNode returns the local HTML UA marker declaration for ol,
+// ul and menu, or NullStyle when the node has no such declaration. List items
+// inherit their container's value instead. Nesting uses the original HTML
+// ancestry and counts only these supported HTML list containers.
+func ListStyleTypeForHTMLNode(node *html.Node) Property {
+	name := htmlListContainerName(node)
+	if name == "" {
+		return NullStyle
+	}
+	if name == "ol" {
+		return "decimal"
+	}
+	depth := 0
+	for ancestor := node.Parent; ancestor != nil; ancestor = ancestor.Parent {
+		if htmlListContainerName(ancestor) != "" {
+			depth++
+			if depth == 2 {
+				break
+			}
+		}
+	}
+	return [...]Property{"disc", "circle", "square"}[depth]
+}
+
+func htmlListContainerName(node *html.Node) string {
+	// golang.org/x/net/html uses the empty namespace for HTML elements.
+	if node == nil || node.Type != html.ElementNode || node.Namespace != "" {
+		return ""
+	}
+	switch name := csssyntax.Lower(node.Data); name {
+	case "ol", "ul", "menu":
+		return name
+	}
+	return ""
 }
 
 // DisplayPropertyForHTMLNode returns the default `display` CSS property for an HTML node.

@@ -115,6 +115,14 @@ strings, `inside`/`outside`, and `none`. Omitted components reset to `disc`,
 `outside`, and `none`; all three longhands inherit. For example,
 `list-style: square inside` assigns that type and position and resets the image.
 
+HTML `ol` containers default to `decimal`. HTML `ul` and `menu` containers default
+to `disc`, then `circle` with one list ancestor, and `square` with two or more.
+List items inherit their container's effective type. These local UA defaults
+precede implicit inheritance; author declarations override them. The CSS initial
+value stays `disc`, so `list-style: initial` on an `ol` resolves its type to `disc`.
+See [HTML list marker defaults](../doc/architecture.md#html-list-marker-defaults)
+for the supported ancestry and override rules.
+
 Use `style.NormalizeDeclaration` to validate either the shorthand or its
 longhands, and `css.GetProperty` to read each resolved longhand. CSSOM inspection
 retains invalid declarations with diagnostics before permissive styling skips

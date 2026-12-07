@@ -116,11 +116,14 @@ this API does not implement CSS `@scope` selector boundaries or scoping proximit
 
 The registry in `style/defaults.go` supplies grouping, initial values, and implicit
 inheritance. UA overrides are stored separately from initial values, so `initial`
-ignores both overrides and element-specific display defaults. `inherit` resolves
+ignores both overrides and element-specific display/list defaults. `inherit` resolves
 the parent element's value, including that parent's own defaulting; `unset` chooses
 inherit or initial according to metadata. Unknown properties do not implicitly
 inherit and have no initial value. The synthetic default node is not a CSS parent.
 `css.GetCascadedProperty` is a raw lookup; `css.GetProperty` performs defaulting.
+Supported HTML list containers have a local UA `list-style-type` declaration,
+which takes precedence over implicit inheritance. Ordinary descendants inherit
+the container's effective value. See [HTML list marker defaults](#html-list-marker-defaults).
 
 The `word-wrap` alias now shares canonical `overflow-wrap` storage and metadata.
 Inline and stylesheet declarations compete as one property using declaration order
@@ -356,6 +359,51 @@ Grammar and ambiguity rules follow
 [CSS Lists](https://www.w3.org/TR/css-lists/#list-style-property),
 [CSS Counter Styles](https://www.w3.org/TR/css-counter-styles-3/#typedef-counter-style-name),
 and [custom-identifier matching](https://drafts.csswg.org/css-values-4/#custom-idents).
+
+## HTML list marker defaults
+
+HTML list containers now receive local UA `list-style-type` declarations
+(2026-12-07):
+
+| Container | Supported list ancestors | Default marker type |
+| --- | --- | --- |
+| `ol` | Any number | `decimal` |
+| `ul`, `menu` | None | `disc` |
+| `ul`, `menu` | One | `circle` |
+| `ul`, `menu` | Two or more | `square` |
+
+Nesting counts HTML `ol`, `ul`, and `menu` ancestors in the original source tree,
+including mixed nesting and intervening non-list elements. It does not depend
+on the ancestors' authored marker types or on their inclusion in a styled
+subtree. Foreign-namespace lookalikes do not receive or contribute to these
+defaults. `li` and ordinary descendants have no local UA marker declaration;
+they inherit their parent's effective value.
+
+These are local declarations, so an unstyled nested list uses its own default
+instead of inheriting the enclosing list's marker type. Author declarations on
+the receiving element take precedence, including universal selectors and both
+shorthand and longhand values. Importance on a parent's declaration does not
+override a child's local UA declaration through inheritance.
+
+The CSS initial value remains `disc`. `list-style: initial` on an `ol` therefore
+produces `disc / outside / none`; `list-style: inside` also resets its type to
+`disc`. Explicit `inherit` and `unset` bypass the local UA declaration and inherit
+from the parent element; at a detached root they use CSS initial values.
+Configured `list-style-type` overrides supplied to `NewCSSOM` continue to replace
+UA marker values, while authored values and explicit `initial` retain priority.
+
+`style.ListStyleTypeForHTMLNode` exposes the local UA declaration, returning
+`NullStyle` when none applies. `GetUserAgentDefaultProperty` includes the usual
+initial-value fallback; `css.GetProperty` additionally resolves authored values
+and inheritance. The supported rules follow the
+[HTML list rendering defaults](https://html.spec.whatwg.org/multipage/rendering.html#lists).
+This profile covers `ol`, `ul`, and `menu`; obsolete `dir`, HTML presentational
+hints (`type`, `start`, `reversed`, `li[value]`), numbering, and marker rendering
+remain outside this change.
+
+Focused regressions cover direct defaults, mixed/deep nesting, descendant
+inheritance, source ancestry, detached roots, configured UA overrides, and
+author/CSS-wide precedence through inline, inspected, and legacy stylesheet paths.
 
 ## CSS absolute units
 

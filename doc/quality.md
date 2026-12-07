@@ -92,9 +92,10 @@ synthetic root nodes are bookkeeping, not CSS parent elements. Detached nodes
 receive defaults. `GetCascadedProperty` remains a low-level raw group/ancestor
 lookup; use `GetProperty` for semantic resolution.
 
-Initial values ignore UA overrides and element display defaults. Absent properties
-use configured UA overrides, then element defaults (notably display), then registry
-initial values. Unknown extension keys use group X, do not implicitly inherit,
+Initial values ignore UA overrides and element display/list defaults. An absent
+`list-style-type` on a supported list container uses its local UA declaration
+before implicit inheritance, honoring configured overrides. Other absent inherited
+values resolve through parents before UA/initial fallback. Unknown extension keys use group X, do not implicitly inherit,
 and have no built-in initial value; configured defaults and explicit `inherit`
 remain usable. Nil-node CSS lookup still returns an error; missing unknown values
 return `NullStyle`. Former missing-default tests now assert actual defaults.
@@ -164,6 +165,14 @@ percentages remain outside the bounded Percent model.
   values it rejects or alters before adapter entry cannot be repaired by the
   adapter. Its limitations and hex-escape alternatives are documented in the
   [profile](architecture.md#list-style-shorthand).
+- **HTML list defaults (2026-12-07):** missing local UA marker declarations are
+  supplied for `ol`, `ul`, and `menu`. Ordered lists use `decimal`; unordered
+  lists/menus progress from `disc` to `circle` to `square` with nesting. The
+  resolver applies these declarations before implicit inheritance while preserving
+  author values, explicit CSS-wide keywords, configured UA overrides, and the
+  CSS initial value `disc`. Regressions cover mixed/deep nesting, ordinary
+  descendants, detached roots, original HTML ancestry, and all three declaration
+  paths. See [the scope](architecture.md#html-list-marker-defaults).
 - **Inline parsing (resolved 2026-11-11):** token-based splitting preserves quoted
   strings, escaped quotes, URLs, and nested delimiters. Duplicate keys select the
   last declaration at equal importance; important declarations beat normal ones.

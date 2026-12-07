@@ -109,6 +109,12 @@ func (sn *StyNode) GetPropertyValue(key string, pmap *style.PropertyMap) style.P
 		if keyword == "initial" || (keyword == "unset" && !style.IsCascading(key)) {
 			return initial
 		}
+		// A list container's UA marker declaration precedes implicit
+		// inheritance. Explicit author values (including inherit/unset)
+		// still win, and nodes without that declaration inherit normally.
+		if value.IsEmpty() && key == "list-style-type" && style.ListStyleTypeForHTMLNode(n.HTMLNode()) != style.NullStyle {
+			return ua(n)
+		}
 		inherit := keyword == "inherit" || keyword == "unset" || (value.IsEmpty() && style.IsCascading(key))
 		if inherit {
 			parent := Node(n.Parent())

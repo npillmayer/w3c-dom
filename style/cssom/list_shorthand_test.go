@@ -183,13 +183,13 @@ func TestListStyleDiagnosticAfterQuotedTab(t *testing.T) {
 	}
 }
 
-func styleListDocument(t *testing.T, markup, route, rules string) map[string]*styledtree.StyNode {
+func styleListDocument(t *testing.T, markup, route, rules string, defaults ...style.KeyValue) map[string]*styledtree.StyNode {
 	t.Helper()
 	h, err := html.Parse(strings.NewReader(markup))
 	if err != nil {
 		t.Fatal(err)
 	}
-	om := cssom.NewCSSOM(nil)
+	om := cssom.NewCSSOM(defaults)
 	if rules != "" {
 		var sheet cssom.StyleSheet
 		if route == "legacy" {
