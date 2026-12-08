@@ -81,7 +81,7 @@ fonts := css.FontContext{
 }
 border, err := css.GetBorderWithFontContext(node, "left", fonts)
 // After checking err, convert at the adapter boundary when CSS pixels are needed:
-pixels := float64(border.Width) / float64(dimen.PX)
+pixels := border.Width.CSSPixels()
 ```
 
 The callback receives the element whose width is being computed. With explicit

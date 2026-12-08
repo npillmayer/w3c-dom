@@ -418,6 +418,13 @@ expressed through PX. Downstream TeX conversions must be defined downstream.
 `bp`, `sp`, and unitless-as-sp remain compatibility extensions. Parent/root-relative
 length computation and viewport/font metrics are still downstream responsibilities.
 
+`DU.CSSPixels()` converts stored dimensions to fractional, signed `float64` CSS
+pixels; `DU.Points()` does the same for CSS/PDF points. These accessors cover the
+entire int32 storage range without interpreting special values or changing parser
+validity. Property validation, float32 narrowing and directed bound rounding belong
+to consumers. Conversion does not undo the parser's rounding to whole source DU;
+no dependency on a typography or layout module is introduced.
+
 HTML tag defaults now use inline fallback with explicit block/list/table/control
 and non-rendered exceptions. Paragraphs use the standard block default; inline grouping belongs to layout.
 This table is separate from the styling allowlist and layout capabilities; table-part values have normalized `display.InternalRole` values but do not imply table layout

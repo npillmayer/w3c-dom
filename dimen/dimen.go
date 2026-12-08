@@ -63,6 +63,14 @@ func (d DU) Points() float64 {
 	return float64(d) / float64(BP)
 }
 
+// CSSPixels returns a dimension in CSS pixels (1/96 inch), retaining fractional
+// and signed values. Like Points, it converts the entire DU storage range without
+// interpreting special values such as Fil. Property validation and any narrowing
+// or directed rounding belong to the caller.
+func (d DU) CSSPixels() float64 {
+	return float64(d) / float64(PX)
+}
+
 // Point is a point on a page.
 //
 // TODO see methods in https://golang.org/pkg/image/#Point
