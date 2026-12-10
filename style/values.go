@@ -180,13 +180,18 @@ func ParseFlowName(input string) (string, error) {
 }
 
 var boxKeywords = map[string]string{
-	"break-before": "auto avoid avoid-page page left right recto verso avoid-column column avoid-region region",
-	"box-sizing":   "content-box border-box",
-	"writing-mode": "horizontal-tb vertical-rl vertical-lr sideways-rl sideways-lr",
-	"direction":    "ltr rtl",
-	"position":     "static relative absolute fixed sticky",
-	"float":        "none left right inline-start inline-end",
-	"visibility":   "visible hidden collapse",
+	"text-align":      "start end left right center justify match-parent justify-all",
+	"vertical-align":  "baseline sub super text-top text-bottom middle top bottom",
+	"border-collapse": "separate collapse",
+	"empty-cells":     "show hide",
+	"table-layout":    "auto fixed",
+	"break-before":    "auto avoid avoid-page page left right recto verso avoid-column column avoid-region region",
+	"box-sizing":      "content-box border-box",
+	"writing-mode":    "horizontal-tb vertical-rl vertical-lr sideways-rl sideways-lr",
+	"direction":       "ltr rtl",
+	"position":        "static relative absolute fixed sticky",
+	"float":           "none left right inline-start inline-end",
+	"visibility":      "visible hidden collapse",
 }
 
 // ParseBoxKeyword checks a supported box keyword longhand, including border style.
@@ -259,7 +264,7 @@ func NormalizeDeclaration(key string, value Property) (Property, error) {
 		return value, nil
 	}
 	quad := key == "margin" || key == "margins" || key == "padding" || key == "border-width" || key == "border-style" || key == "border-color"
-	known := quad || lengthProperty(key) || key == "color" || key == "background-color" || borderSideProperty(key, "color") || key == "flow-from" || key == "flow-into" || boxKeywords[key] != "" || borderSideProperty(key, "style")
+	known := quad || lengthProperty(key) || key == "border-spacing" || key == "color" || key == "background-color" || borderSideProperty(key, "color") || key == "flow-from" || key == "flow-into" || boxKeywords[key] != "" || borderSideProperty(key, "style")
 	if !known {
 		return value, nil
 	}
@@ -268,11 +273,26 @@ func NormalizeDeclaration(key string, value Property) (Property, error) {
 	}
 	// Keep deferred math/substitutions opaque in the permissive cascade. Checked
 	// accessors reject them until a caller supplies the missing evaluation stage.
-	if deferredValue(string(value), lengthProperty(key) || quad) {
+	if deferredValue(string(value), lengthProperty(key) || quad || key == "border-spacing" || key == "vertical-align") {
 		return value, nil
 	}
 	var err error
 	switch {
+	case key == "border-spacing":
+		_, err = ParseBorderSpacing(string(value))
+	case key == "vertical-align":
+		var word string
+		word, err = ParseBoxKeyword(key, string(value))
+		if err == nil {
+			return Property(word), nil
+		}
+		// Valid signed lengths/percentages must survive cascade reduction even
+		// when a narrower table adapter supports only the top keyword.
+		var length BoxLength
+		length, err = ParseBoxLength("margin-top", string(value))
+		if err == nil && length.Kind == KeywordLength {
+			err = invalidValue(key, string(value))
+		}
 	case quad:
 		var expanded []KeyValue
 		expanded, err = SplitCompoundProperty(key, value)

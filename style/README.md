@@ -4,6 +4,15 @@ For checked, detached source font/text values after cascading, use
 [`style/textstyle`](textstyle/README.md). It owns source inheritance and HTML
 language/direction semantics without depending on a font or typography engine.
 
+The checked table vocabulary includes `border-collapse`, `table-layout`,
+`empty-cells`, `vertical-align` keywords and `text-align`. `ParseBorderSpacing`
+and `css.GetBorderSpacing` return one/two nonnegative lengths as horizontal and
+vertical values; a single value applies to both. Percentages are invalid, while
+relative lengths remain unsized. Inherited relative values still need source-font
+computation; the current document table adapter admits absolute spacing only.
+Defaults/inheritance come from the property registry. These accessors do not
+implement table layout or imply that a consumer supports every valid mode.
+
 We strive to separate content from presentation. In typesetting, this is
 probably an impossible claim, but we'll try anyway. Presentation
 is governed with CSS (Cascading Style Sheets). CSS uses a box model more
